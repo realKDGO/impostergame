@@ -1,0 +1,36 @@
+import {useEffect,useState,type ReactNode} from "react";
+import {localizedCategories} from "./word-data";
+import {changelog} from "./App";
+const safe=(u:string)=>/^(https:\/\/|data:image\/|\/)/.test(u||"")?u:"";
+export function MaintenanceView({m,preview}:{m:any;preview?:boolean}){
+ const logo=safe(m.logo);
+ return <div style={{minHeight:preview?320:"100vh",background:m.bg||"#090b10",color:"#f6f7f9",display:"grid",placeItems:"center",textAlign:"center",padding:24,borderRadius:preview?16:0}}><div style={{maxWidth:440}}>{logo&&<img src={logo} alt="" width={96} height={96} style={{borderRadius:24}}/>}<h1 style={{color:m.accent||"#d9ff5b"}}>{m.title||"We’ll be right back"}</h1><p style={{opacity:.8,lineHeight:1.6}}>{m.message||"BLENDIN is undergoing maintenance."}</p>{m.returnAt&&<p>Expected back: <b>{new Date(m.returnAt).toLocaleString()}</b></p>}</div></div>
+}
+function apply(d:any){
+ const L:any[]=localizedCategories;
+ (d.categories||[]).forEach((c:any)=>{if(c.name&&!L.some(x=>x.name===c.name&&x.language===c.language))L.push({name:c.name,language:c.language,words:[]})});
+ (d.words||[]).filter((w:any)=>w.enabled!==false&&w.word&&w.category).forEach((w:any)=>{let c=L.find(x=>x.name===w.category&&x.language===w.language);if(!c){c={name:w.category,language:w.language,words:[]};L.push(c)}
+  if(!c.words.some((x:any)=>x.word.toLowerCase()===w.word.toLowerCase()))c.words.push({word:w.word,hints:w.hints||[],meaning:w.meaning||undefined,language:w.language,difficulty:w.difficulty||"Normal"})});
+ (d.changelog||[]).slice().reverse().forEach((r:any)=>{if(!changelog.some((x:any)=>x.version===r.version))changelog.unshift({version:r.version,title:r.title,new:r.new||[],fix:r.fix||[],remove:r.remove||[]})});
+ const b=d.branding||{},r=document.documentElement;
+ if(b.accent)r.style.setProperty("--violet",b.accent);if(b.accent2)r.style.setProperty("--lime",b.accent2);
+ if(b.theme&&!localStorage.getItem("uwp"))r.dataset.theme=b.theme;
+ const fav=safe(b.favicon),l=document.querySelector<HTMLLinkElement>('link[rel="icon"]');if(fav&&l){l.href=fav;l.removeAttribute("type")}
+ const logo=safe(b.logo).replace(/["\\\n]/g,"");if(logo){const s=document.createElement("style");s.textContent=`.hero-brand-logo,.brand-logo-mark{content:url("${logo}")}`;document.head.appendChild(s)}
+ const id=(()=>{try{let v=localStorage.getItem("blendin_bucket");if(!v){v=String(Math.floor(Math.random()*100));localStorage.setItem("blendin_bucket",v)}return +v}catch{return 0}})();
+ // Gameplay config + flags for the game: window.__BLENDIN__.config / .flag("key")
+ (window as any).__BLENDIN__={config:d.config||{},flag:(k:string,def=false)=>{const f=(d.flags||[]).find((x:any)=>x.key===k);return f?!!f.enabled&&id<(f.rollout??100):def}};
+}
+export default function Gate({children}:{children:ReactNode}){
+ const[d,setD]=useState<any>(null),[hide,setHide]=useState(false);
+ useEffect(()=>{
+  (window as any).blendinTrack=(type:string,x:any={})=>fetch("/api/public",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,...x}),keepalive:true}).catch(()=>{});
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),3000);
+  fetch("/api/public",{signal:c.signal,credentials:"include"}).then(r=>r.json()).then(j=>{try{apply(j)}catch{}setD(j);(window as any).blendinTrack("visit")}).catch(()=>setD({})).finally(()=>clearTimeout(t));
+ },[]);
+ if(!d)return null;
+ const m=d.maintenance;
+ if(m?.active&&!d.bypass)return <MaintenanceView m={m}/>;
+ const a=(d.announcements||[])[0],text=a?a.title+(a.body?" — "+a.body:""):d.branding?.banner;
+ return <>{m?.active&&<div className="adm-bar">Maintenance is ON — you are viewing as an admin</div>}{text&&!hide&&<div className="adm-bar" onClick={()=>setHide(true)} title="Tap to dismiss">{text}</div>}{children}</>
+}
