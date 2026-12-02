@@ -10,7 +10,7 @@ export default async function handler(req:any,res:any){
    Object.keys(st.days).sort().slice(0,-60).forEach(k=>delete st.days[k]);await kset("stats",st);return res.status(204).end()}
   res.setHeader("Cache-Control","private, max-age=10");
   let m:any=null;try{if(process.env.EDGE_CONFIG){const{get}=await import("@vercel/edge-config");m=await get("maintenance")}}catch{}
-  m=m||await kget("maintenance",{});
+  const kvm=await kget("maintenance",{});m={...(m||kvm),logo:kvm.logo||""};
   const now=Date.now(),t=(x:string)=>x?Date.parse(x):NaN;
   const active=!!m.on||(t(m.scheduleStart)<=now&&now<(t(m.scheduleEnd)||Infinity));
   const[flags,config,ann,log,branding,words,cats,s]=await Promise.all([kget("flags"),kget("config"),kget("announcements"),kget("changelog"),kget("branding"),kget("words"),kget("categories"),session(req)]);

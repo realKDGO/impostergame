@@ -23,7 +23,8 @@ export default async function handler(req:any,res:any){
   if(a==="logout"){const all:any=await kget("sessions",{});delete all[s.sid];await kset("sessions",all);res.setHeader("Set-Cookie",ck("",0));return res.json({ok:true})}
   if(a==="get"){if(!W[b.key])return bad(400,"Unknown key");return res.json({value:await kget(b.key,{})})}
   if(a==="put"){if(!W[b.key])return bad(400,"Unknown key");if(!W[b.key].includes(role))return bad(403,"Your role cannot change this");if(JSON.stringify(b.value||{}).length>900000)return bad(413,"Too large");
-   await kset(b.key,b.value);if(b.key==="maintenance")await pushEdge(b.value).catch(()=>{});await audit(me,"update "+b.key);return res.json({ok:true})}
+   if(b.key==="maintenance"&&b.value?.logo&&!/^(data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+|https:\/\/\S+)$/.test(b.value.logo))return bad(400,"Logo must be a PNG or JPG upload");
+   await kset(b.key,b.value);if(b.key==="maintenance")await pushEdge({...b.value,logo:""}).catch(()=>{});await audit(me,"update "+b.key);return res.json({ok:true})}
   if(a==="stats")return res.json({stats:await kget("stats",{days:{}})});
   if(a==="logs"){if(!["super","analyst"].includes(role))return bad(403,"Forbidden");return res.json({audit:await kget("audit",[]),logins:await kget("logins",[])})}
   if(a==="changepw"){const np=String(b.next||"");if(np.length<10)return bad(400,"Use at least 10 characters");const admins:any[]=await kget("admins",[]),u=admins.find(x=>x.id===me.id);
@@ -45,5 +46,8 @@ export default async function handler(req:any,res:any){
    await kset("admins",admins);await kset("sessions",sess);if(op!=="list")await audit(me,"users "+op);
    return res.json({users:admins.map(({pw,...u})=>u)})}
   return bad(400,"Unknown action");
- }catch(e:any){return res.status(500).json({error:"Server error"})}
+ } catch(e:any) {
+  console.error("Admin API error:", e?.message || e);
+  return res.status(500).json({error:"Server error"});
+ }
 }

@@ -1,8 +1,43 @@
 import {createHmac,randomBytes,scryptSync,timingSafeEqual} from "node:crypto";
 export const env=(k:string)=>process.env[k]||"";
-const H=()=>({apikey:env("SUPABASE_SERVICE_KEY"),Authorization:"Bearer "+env("SUPABASE_SERVICE_KEY"),"Content-Type":"application/json"});
-export const kget=async(key:string,def:any={})=>{const r=await fetch(`${env("SUPABASE_URL")}/rest/v1/kv?key=eq.${encodeURIComponent(key)}&select=value`,{headers:H()});const j:any=await r.json();return Array.isArray(j)&&j[0]?j[0].value:def};
-export const kset=async(key:string,value:any)=>{const r=await fetch(`${env("SUPABASE_URL")}/rest/v1/kv`,{method:"POST",headers:{...H(),Prefer:"resolution=merge-duplicates"},body:JSON.stringify({key,value})});if(!r.ok)throw new Error("db")};
+const H = () => ({
+  apikey: env("SUPABASE_SERVICE_KEY"),
+  "Content-Type": "application/json"
+});
+
+export const kget = async (key: string, def: any = {}) => {
+  const r = await fetch(
+    `${env("SUPABASE_URL")}/rest/v1/kv?key=eq.${encodeURIComponent(key)}&select=value`,
+    { headers: H() }
+  );
+
+  if (!r.ok) {
+    const detail = await r.text();
+    console.error("Supabase read failed:", r.status, detail);
+    throw new Error(`Supabase read failed (${r.status})`);
+  }
+
+  const j: any = await r.json();
+  return Array.isArray(j) && j[0] ? j[0].value : def;
+};
+
+export const kset = async (key: string, value: any) => {
+  const r = await fetch(`${env("SUPABASE_URL")}/rest/v1/kv`, {
+    method: "POST",
+    headers: {
+      ...H(),
+      Prefer: "resolution=merge-duplicates"
+    },
+    body: JSON.stringify({ key, value })
+  });
+
+  if (!r.ok) {
+    const detail = await r.text();
+    console.error("Supabase write failed:", r.status, detail);
+    throw new Error(`Supabase write failed (${r.status})`);
+  }
+};
+
 // Who may WRITE each key. Everyone signed in may read these keys.
 export const W:any={words:["super","content"],categories:["super","content"],announcements:["super","content","moderator"],changelog:["super","content"],config:["super"],maintenance:["super"],branding:["super"],flags:["super"]};
 export const ROLES=["super","content","moderator","analyst"];
