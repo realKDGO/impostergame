@@ -13,6 +13,13 @@ import "./pwa-lifecycle.css";
 const Admin = lazy(() => import("./admin/Admin"));
 const isAdmin = window.location.pathname.startsWith("/admin");
 
+// Safety net: if the Admin panel is ever served from the Game shell (index.html),
+// point the manifest at the Admin one so it never advertises the Game identity.
+if (isAdmin) {
+  const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+  if (link && !link.href.endsWith("/admin.webmanifest")) link.href = "/admin.webmanifest";
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {isAdmin ? <Suspense fallback={null}><Admin /></Suspense> : <><Gate><App /></Gate><PwaLifecycle /><Analytics /></>}
