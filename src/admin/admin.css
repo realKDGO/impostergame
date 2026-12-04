@@ -17,11 +17,11 @@
 .adm .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:16px}.adm .fr{display:flex;flex-direction:column;gap:6px}.adm .fr>span{font-size:12px;color:var(--muted);font-weight:700}
 .adm .sw input{display:none}.adm .sw i{display:block;width:46px;height:26px;border-radius:20px;background:var(--card2);border:1px solid var(--line);position:relative;cursor:pointer}.adm .sw i:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:.2s}.adm .sw input:checked+i{background:var(--violet)}.adm .sw input:checked+i:after{left:23px;background:#fff}
 .adm .tw{overflow-x:auto}.adm table{width:100%;border-collapse:collapse;font-size:13px}.adm th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.adm th,.adm td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
-.adm .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}.adm .bar input{max-width:260px}.adm .bar select{max-width:160px}
+.adm .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 .adm .modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:100;padding:16px}.adm .mc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(640px,100%);max-height:90vh;overflow:auto}.adm .acts{display:flex;gap:10px;margin-top:12px}
 .adm .toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:120}.adm .toast{background:var(--card);border:1px solid var(--green);border-radius:12px;padding:12px 16px;font-weight:700}.adm .toast.bad{border-color:var(--red)}
 .adm .hb{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;font-size:12px;margin:6px 0}.adm .hb i{display:block;height:8px;border-radius:6px;background:var(--violet)}
-.adm .login{margin:12vh auto;width:min(380px,92%)}.adm .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.adm .pill{padding:3px 9px;border-radius:20px;background:#8065ff22;font-size:11px;font-weight:700}
+.adm .login{margin:12vh auto;width:min(380px,92%)}.adm .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.adm .badge{padding:3px 9px;border-radius:20px;background:#8065ff22;font-size:11px;font-weight:700}
 
 /* polish: typography, motion, states */
 .adm{font-size:15px;line-height:1.5;max-width:100vw;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -74,7 +74,7 @@
 .adm .main{margin-left:0}.adm header{padding:10px 14px;gap:8px}.adm .hm{display:none}
 .adm .page{padding:14px 14px 96px}.adm .card{padding:14px}
 .adm .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.adm .stat b{font-size:22px}
-.adm .bar>*{flex:1 1 100%;max-width:none!important}.adm .bar .btn{flex:1 1 calc(50% - 5px)}
+.adm .toolbar>*{flex:1 1 100%;max-width:none!important}.adm .toolbar .btn{flex:1 1 calc(50% - 5px)}
 .adm .fg{grid-template-columns:1fr}
 .adm input,.adm select,.adm textarea{font-size:16px;min-height:44px}.adm input[type=checkbox]{min-height:0}.adm .nav{min-height:46px}.adm .ico{min-width:44px;min-height:44px}
 .adm table.stack thead{display:none}
@@ -92,11 +92,30 @@
 .adm .dt{display:flex;gap:8px;align-items:center}.adm .dt input{min-width:0;flex:1}
 .adm .ah{display:flex;align-items:center;justify-content:space-between}.adm .nc{display:none}
 .adm .tw{max-width:100%}.adm .card,.adm .stat,.adm .fr{min-width:0}.adm select{max-width:100%;text-overflow:ellipsis}
-.adm .bar{min-width:0}.adm .bar>*{min-width:0}
+.adm .toolbar{min-width:0}.adm .toolbar>*{min-width:0}
 @media(max-width:760px){.adm .nc{display:grid}.adm table.stack td select{width:auto;max-width:62%}.adm table.stack td>span,.adm table.stack td{overflow-wrap:anywhere;word-break:break-word}.adm .tabs .btn{flex:1 1 calc(50% - 8px)}.adm .dt{flex-wrap:wrap}.adm .page{padding-left:12px;padding-right:12px}}
-.adm .wrow{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);margin-bottom:8px;cursor:pointer;transition:border-color .2s,opacity .2s,transform .12s}
-.adm .wrow:hover{border-color:var(--violet)}.adm .wrow:active{transform:scale(.99)}.adm .wrow.off{opacity:.55}
-.adm .wt{flex:1;min-width:0}.adm .wt b{display:block}.adm .wt small{color:var(--muted);display:block;overflow-wrap:anywhere}
-.adm .rowsw{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}.adm .rowsw span{font-size:13px}
-@media(max-width:760px){.adm .wrow{flex-wrap:wrap}.adm .wrow .wt{flex:1 1 100%}}
+/* Layout fixes. Root cause of overlapping controls: the game stylesheet defines .bar{height:3px} and .pill, which clashed with the admin's old class names. Admin now uses .toolbar and .badge. */
+.adm .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;height:auto;background:none;margin-bottom:14px;min-width:0}
+.adm .toolbar>input{flex:1 1 200px;min-width:0;max-width:none}.adm .toolbar>input.num{flex:0 0 88px}
+.adm .toolbar>select{flex:0 1 200px;min-width:0;max-width:100%}.adm .toolbar>.btn{flex:0 0 auto}
+.adm .badge{display:inline-block;max-width:100%;padding:3px 9px;border:0;border-radius:20px;background:#8065ff22;color:var(--text);font-size:11px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.adm .badge.st{background:#42dfae22}.adm .badge.st.off{background:var(--card2);color:var(--muted)}
+.adm header{min-width:0}.adm header b{flex:1 1 auto;min-width:0}.adm header .badge,.adm header .ico{flex-shrink:0}
+.adm .sw{position:relative;display:inline-block;flex-shrink:0}.adm .sw input{position:absolute;opacity:0;width:1px;height:1px;display:block}.adm .sw input:focus-visible+i{outline:2px solid var(--violet);outline-offset:2px}
+.adm .card,.adm .mc{overflow-wrap:anywhere}.adm .tw table{min-width:0}
+.adm .csec h3{margin:18px 0 10px;font-size:14px;font-weight:700;color:var(--muted)}
+.adm .catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr));gap:10px}
+.adm .cat,.adm .witem{display:flex;flex-direction:column;gap:4px;min-width:0;width:100%;text-align:left;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;transition:border-color .2s,transform .12s,opacity .2s,background-color .2s}
+.adm .cat:hover,.adm .witem:hover{border-color:var(--violet)}.adm .cat:active,.adm .witem:active{transform:scale(.98)}.adm .cat.off,.adm .witem.off{opacity:.65}
+.adm .ct,.adm .wn{font-weight:800;overflow-wrap:anywhere}.adm .wn .badge{margin-left:8px;vertical-align:middle}.adm .wh{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.adm .cs{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}.adm .sd{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0}.adm .sd.off{background:var(--muted)}
+.adm .whead{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px}.adm .wtitle{flex:1 1 180px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.adm .wtitle h2{margin:0}
+.adm .wlist{display:grid;gap:8px}.adm .witem.flash{animation:adm-flash 1.4s ease}
+.adm .dhead,.adm .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.adm .dhead h2{margin:0}
+.adm .tgl{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.adm .fg.one{grid-template-columns:1fr}.adm .err{color:var(--red);font-size:12px}.adm .more summary{cursor:pointer;color:var(--muted);font-weight:700;margin:2px 0 10px}
+.adm .fr label{font-size:12px;color:var(--muted);font-weight:700}
+.adm .mc{width:min(560px,100%);max-height:92dvh;overflow:auto}
+@keyframes adm-flash{from{background:#8065ff44}}
+@media(max-width:760px){.adm .toolbar>input,.adm .toolbar>select{flex:1 1 100%;max-width:100%}.adm .toolbar>input.num{flex:1 1 calc(50% - 5px)}.adm .whead .btn{flex:1 1 auto}.adm .badge{font-size:10.5px}}
 @media(prefers-reduced-motion:reduce){.adm *,.adm *:before,.adm *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
