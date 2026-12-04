@@ -119,3 +119,11 @@
 @keyframes adm-flash{from{background:#8065ff44}}
 @media(max-width:760px){.adm .toolbar>input,.adm .toolbar>select{flex:1 1 100%;max-width:100%}.adm .toolbar>input.num{flex:1 1 calc(50% - 5px)}.adm .whead .btn{flex:1 1 auto}.adm .badge{font-size:10.5px}}
 @media(prefers-reduced-motion:reduce){.adm *,.adm *:before,.adm *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Centered floating modals (Word/Hint + Category settings): same on desktop and mobile, keyboard-safe, internal scroll */
+.adm .modal,.adm .modal:is(*){position:fixed;inset:0;height:var(--vvh,100dvh);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));z-index:1000;overscroll-behavior:contain}
+.adm .mc{display:flex;flex-direction:column;width:min(560px,100%);max-height:100%;border-radius:18px;padding:18px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;animation:adm-pop .2s ease both;box-shadow:0 24px 60px #0008}
+.adm .mc .dhead{position:sticky;top:-18px;z-index:2;background:var(--card);padding:0 0 10px;margin:0 0 4px}
+.adm .mc .acts{position:sticky;bottom:-18px;background:var(--card);padding:12px 0 2px;flex-wrap:wrap}
+.adm .mc .tgl{margin-left:auto}
+@media(max-width:760px){.adm .modal{padding:10px;place-items:unset;align-items:center}.adm .mc{width:100%;border-radius:18px;max-height:100%;animation:adm-pop .2s ease both}}

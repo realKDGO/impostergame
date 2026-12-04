@@ -8,6 +8,7 @@ import Gate from "./runtime";
 import "./globals.css";
 import "./feature-controls.css";
 import "./card-themes.css";
+import "./card-decor.css";
 import "./pwa-lifecycle.css";
 
 const Admin = lazy(() => import("./admin/Admin"));
