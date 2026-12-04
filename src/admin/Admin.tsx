@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from "react";
-import {LayoutDashboard,BookOpen,Settings,Wrench,Megaphone,Palette,FlaskConical,Flag,ShieldCheck,Menu,LogOut,FileText,Tags} from "lucide-react";
+import {LayoutDashboard,BookOpen,Settings,Wrench,Megaphone,Palette,FlaskConical,Flag,Lightbulb,ShieldCheck,Menu,LogOut,FileText,Tags} from "lucide-react";
 import {MaintenanceView} from "../runtime";
 import {localizedCategories} from "../word-data";
 import "./admin.css";
@@ -117,7 +117,46 @@ function Security({me,ui}:any){
  {tab==="users"&&<div className="card"><div className="fg">{["email","name","password"].map(k=><div className="fr" key={k}><span>{cap(k)}</span><input type={k==="password"?"password":"text"} value={nu[k]||""} onChange={e=>setNu({...nu,[k]:e.target.value})}/></div>)}<div className="fr"><span>Role</span><select value={nu.role} onChange={e=>setNu({...nu,role:e.target.value})}>{["super","content","moderator","analyst"].map(r=><option key={r} value={r}>{RL[r]}</option>)}</select></div></div><button className={"btn"+(bz?" busy":"")} disabled={bz} onClick={()=>run(async()=>{await U({op:"create",...nu});setNu({role:"content"})},"User created")}>Add admin</button>
   <div className="tw"><table className="stack"><thead><tr><th>Email</th><th>Role</th><th>Status</th><th/></tr></thead><tbody>{users.map(u=><tr key={u.id}><td data-label="Email">{u.email}</td><td data-label="Role"><select value={u.role} onChange={e=>U({op:"role",id:u.id,role:e.target.value})}>{["super","content","moderator","analyst"].map(r=><option key={r} value={r}>{RL[r]}</option>)}</select></td><td data-label="Status">{u.active?"Active":"Disabled"}</td><td className="act"><button className="btn sm ghost" onClick={()=>U({op:"active",id:u.id,active:!u.active})}>{u.active?"Disable":"Enable"}</button> <button className="btn sm ghost" onClick={()=>{const p=prompt("New password (10+ characters)");if(p)U({op:"reset",id:u.id,password:p})}}>Reset password</button> <button className="btn sm red" onClick={async()=>{if(await ui.confirm("Delete "+u.email+"?"))U({op:"delete",id:u.id})}}>Delete</button></td></tr>)}</tbody></table></div></div>}
  {tab==="logs"&&<><div className="card"><b>Login monitor</b><div className="tw"><table className="stack"><tbody>{lg.logins.slice(0,40).map((l:any,i:number)=><tr key={i}><td>{new Date(l.t).toLocaleString()}</td><td>{l.email}</td><td>{l.ok?"Success":"Failed"}</td><td>{l.ip}</td></tr>)}</tbody></table></div></div><div className="card"><b>Activity log</b><div className="tw"><table className="stack"><tbody>{lg.audit.slice(0,100).map((l:any,i:number)=><tr key={i}><td>{new Date(l.t).toLocaleString()}</td><td>{l.u}</td><td>{l.action}</td></tr>)}</tbody></table></div></div></>}</>}
-const NAV:[string,string,any][]=[["dash","Dashboard",LayoutDashboard],["words","Words",BookOpen],["categories","Categories",Tags],["config","Game config",Settings],["maintenance","Maintenance",Wrench],["announcements","Announcements",Megaphone],["changelog","Changelog",FileText],["branding","Branding",Palette],["testing","Testing & QC",FlaskConical],["flags","Feature flags",Flag],["security","Admin & security",ShieldCheck]];
+function WordMgr({ui,ro}:any){
+ const[ctl,saveCtl]=useKey("wordctl",{catsOff:{},words:{}},ui),[cw,saveCw]=useKey("words",{items:[]},ui);
+ const[sel,setSel]=useState(""),[q,setQ]=useState(""),[ed,setEd]=useState<any>(null);
+ const cats=useMemo(()=>{const m=new Map<string,any>();localizedCategories.forEach((c:any)=>m.set(c.language+"|"+c.name,{key:c.language+"|"+c.name,name:c.name,language:c.language,core:c.words}));
+  (cw?.items||[]).forEach((w:any)=>{const k=w.language+"|"+w.category;if(w.category&&!m.has(k))m.set(k,{key:k,name:w.category,language:w.language,core:[]})});
+  return[...m.values()].sort((a:any,b:any)=>a.language.localeCompare(b.language)||a.name.localeCompare(b.name))},[cw]);
+ if(!ctl||!cw)return <div className="skel"/>;
+ const off=ctl.catsOff||{},wo=ctl.words||{},cur=cats.find((c:any)=>c.key===sel)||cats[0];
+ const rowsOf=(c:any):any[]=>[...c.core.map((w:any)=>{const key=c.key+"|"+w.word,o=wo[key]||{};return{src:"core",key,orig:w.word,word:o.word||w.word,hints:o.hints?.length?o.hints:w.hints,meaning:o.meaning??w.meaning,diff:w.difficulty,off:!!o.off,edited:!!(o.word||o.hints||"meaning" in o)}}),
+  ...(cw.items||[]).filter((w:any)=>w.language+"|"+w.category===c.key).map((w:any)=>({src:"custom",id:w.id,key:w.id,orig:w.word,word:w.word,hints:w.hints||[],meaning:w.meaning,diff:w.difficulty||"Normal",off:w.enabled===false,edited:false}))];
+ const all=cur?rowsOf(cur):[],active=all.filter(r=>!r.off).length;
+ const rows=all.filter(r=>(r.word+" "+r.hints.join(" ")).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a.word.localeCompare(b.word,undefined,{sensitivity:"base"}));
+ const setCat=(c:any,on:boolean)=>{const n={...off};if(on)delete n[c.key];else n[c.key]=true;saveCtl({...ctl,catsOff:n})};
+ const putWord=(key:string,o:any)=>{const n={...wo};if(Object.keys(o).length)n[key]=o;else delete n[key];return saveCtl({...ctl,words:n})};
+ const setWordOn=(r:any,on:boolean)=>{if(r.src==="custom")return saveCw({...cw,items:cw.items.map((w:any)=>w.id===r.id?{...w,enabled:on}:w)});const o={...(wo[r.key]||{})};if(on)delete o.off;else o.off=true;return putWord(r.key,o)};
+ const openEd=(r:any)=>setEd({...r,hintText:r.hints.join("\n"),meaningText:r.meaning||"",on:!r.off});
+ const save=async()=>{const r=ed,word=r.word.trim(),hints=r.hintText.split("\n").map((s:string)=>s.trim()).filter(Boolean),mean=r.meaningText.trim();
+  if(!word||word.length>40)return ui.toast("Enter a word of up to 40 characters",1);
+  if(!hints.length||hints.length>3||hints.some((h:string)=>h.length>40))return ui.toast("Add 1 to 3 hints of up to 40 characters each",1);
+  if(all.some(x=>x.key!==r.key&&x.word.toLowerCase()===word.toLowerCase())&&!await ui.confirm("Another word in this category is already “"+word+"”. Save anyway?"))return;
+  if(r.src==="custom"){if(await saveCw({...cw,items:cw.items.map((w:any)=>w.id===r.id?{...w,word,hints,meaning:mean,enabled:r.on}:w)}))setEd(null);return}
+  const orig=cur.core.find((w:any)=>w.word===r.orig),o:any={};if(!r.on)o.off=true;if(word!==r.orig)o.word=word;if(JSON.stringify(hints)!==JSON.stringify(orig.hints))o.hints=hints;if(mean!==(orig.meaning||""))o.meaning=mean;
+  if(await putWord(r.key,o))setEd(null)};
+ const reset=async()=>{const o:any={};if(!ed.on)o.off=true;if(await putWord(ed.key,o))setEd(null)};
+ const Sw=({on,set,label}:any)=><label className="sw rowsw" onClick={e=>e.stopPropagation()}><input type="checkbox" aria-label={label} checked={on} disabled={ro} onChange={e=>set(e.target.checked)}/><i/></label>;
+ return <><div className="card"><h2>Words and hints</h2><p className="help">Choose a category, then open a word to edit it. Inactive words and categories never appear in the game.</p>
+  <div className="bar"><select aria-label="Category" value={cur?.key||""} onChange={e=>{setSel(e.target.value);setQ("")}}>{cats.map((c:any)=><option key={c.key} value={c.key}>{c.name} · {c.language}{off[c.key]?" (inactive)":""}</option>)}</select>
+   {cur&&<label className="sw rowsw"><input type="checkbox" checked={!off[cur.key]} disabled={ro} onChange={e=>setCat(cur,e.target.checked)}/><i/><span>Category active</span></label>}
+   <input placeholder="Search words and hints" value={q} onChange={e=>setQ(e.target.value)}/></div>
+  {cur&&<p className="help">{active} of {all.length} words active{!off[cur.key]&&!active?". This category has no active words, so players will not see it.":"."}</p>}
+  {rows.map(r=><div key={r.key} className={"wrow"+(r.off?" off":"")} role="button" tabIndex={0} onClick={()=>openEd(r)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openEd(r)}}}><div className="wt"><b>{r.word}</b><small>{r.hints.join(" · ")}</small></div>{r.src==="custom"&&<span className="pill">Custom</span>}{r.edited&&<span className="pill">Edited</span>}<span className="pill">{r.diff}</span><Sw on={!r.off} set={(v:boolean)=>setWordOn(r,v)} label={"Word "+r.word+" active"}/></div>)}
+  {!rows.length&&<p className="help">No words match.</p>}</div>
+  <div className="card"><h2>Category availability</h2><div className="grid" style={{gridTemplateColumns:"repeat(auto-fit,minmax(min(240px,100%),1fr))",marginBottom:0}}>{cats.map((c:any)=><div key={c.key} className={"wrow"+(off[c.key]?" off":"")} role="button" tabIndex={0} onClick={()=>{setSel(c.key);setQ("");window.scrollTo({top:0,behavior:"smooth"})}} onKeyDown={e=>{if(e.key==="Enter"){setSel(c.key);setQ("")}}}><div className="wt"><b>{c.name}</b><small>{c.language} · {rowsOf(c).filter(r=>!r.off).length} active words</small></div><Sw on={!off[c.key]} set={(v:boolean)=>setCat(c,v)} label={"Category "+c.name+" active"}/></div>)}</div></div>
+  {ed&&<Modal onClose={()=>setEd(null)} label="Word details"><h2>Word details</h2>{ed.src==="core"&&ed.word!==ed.orig&&<p className="help">Original word: {ed.orig}</p>}
+   <div className="fg"><div className="fr"><span>Word</span><input value={ed.word} disabled={ro} onChange={e=>setEd({...ed,word:e.target.value})}/></div>
+   <div className="fr"><span>Impostor hints (one per line, up to 3)</span><textarea rows={4} value={ed.hintText} disabled={ro} onChange={e=>setEd({...ed,hintText:e.target.value})}/><small className="help">Hints are shown to impostors, easiest first.</small></div>
+   <div className="fr"><span>Definition (optional)</span><textarea rows={3} value={ed.meaningText} disabled={ro} onChange={e=>setEd({...ed,meaningText:e.target.value})}/></div>
+   <div className="fr"><span>Available to players</span><label className="sw"><input type="checkbox" checked={ed.on} disabled={ro} onChange={e=>setEd({...ed,on:e.target.checked})}/><i/></label></div></div>
+   <div className="acts"><button className="btn" disabled={ro} onClick={save}>Save</button>{ed.src==="core"&&ed.edited&&<button className="btn ghost" disabled={ro} onClick={reset}>Restore original</button>}<button className="btn ghost" onClick={()=>setEd(null)}>Cancel</button></div></Modal>}</>}
+const NAV:[string,string,any][]=[["dash","Dashboard",LayoutDashboard],["words","Words",BookOpen],["categories","Categories",Tags],["wordctl","Words and hints",Lightbulb],["config","Game config",Settings],["maintenance","Maintenance",Wrench],["announcements","Announcements",Megaphone],["changelog","Changelog",FileText],["branding","Branding",Palette],["testing","Testing & QC",FlaskConical],["flags","Feature flags",Flag],["security","Admin & security",ShieldCheck]];
 export default function Admin(){
  const[me,setMe]=useState<any>(undefined),[pg,setPg]=useState("dash"),[col,setCol]=useState(()=>mobile()),[busy,setBusy]=useState(false),[tt,setTt]=useState<any[]>([]),[cf,setCf]=useState<any>(null),[lg,setLg]=useState<any>({});
  const ui=useMemo(()=>({toast:(m:string,bad?:any)=>{const id=uid(),life=bad?5000:3000;setTt(t=>[...t.slice(-2),{id,m,bad}]);setTimeout(()=>setTt(t=>t.map(x=>x.id===id?{...x,out:1}:x)),life);setTimeout(()=>setTt(t=>t.filter(x=>x.id!==id)),life+250)},confirm:(m:string)=>new Promise<boolean>(r=>setCf({m,r}))}),[]);
@@ -130,6 +169,7 @@ export default function Admin(){
  const ro=(k:string)=>!me.perm[k];
  const P:any={
   dash:<Dash ui={ui}/>,
+  wordctl:<WordMgr ui={ui} ro={ro("wordctl")}/>,
   words:<Coll k="words" title="Words" spec={WORD} cols={["word","tl","category","language","difficulty","enabled"]} ui={ui} ro={ro("words")} filter={{k:"language",o:LANG}} dup={(x:any)=>`${x.language}|${x.category}|${String(x.word||"").toLowerCase()}`}/>,
   categories:<Coll k="categories" title="Categories" spec={CAT} cols={["name","language","description"]} ui={ui} ro={ro("categories")} filter={{k:"language",o:LANG}} dup={(x:any)=>`${x.language}|${String(x.name||"").toLowerCase()}`}/>,
   config:<Settings1 k="config" title="Game configuration" spec={CFG} def={CFG0} ui={ui} ro={ro("config")}/>,

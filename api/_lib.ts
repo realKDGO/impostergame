@@ -39,7 +39,7 @@ export const kset = async (key: string, value: any) => {
 };
 
 // Who may WRITE each key. Everyone signed in may read these keys.
-export const W:any={words:["super","content"],categories:["super","content"],announcements:["super","content","moderator"],changelog:["super","content"],config:["super"],maintenance:["super"],branding:["super"],flags:["super"]};
+export const W:any={words:["super","content"],wordctl:["super","content"],categories:["super","content"],announcements:["super","content","moderator"],changelog:["super","content"],config:["super"],maintenance:["super"],branding:["super"],flags:["super"]};
 export const ROLES=["super","content","moderator","analyst"];
 export const ip=(r:any)=>String(r.headers["x-forwarded-for"]||"").split(",")[0].trim();
 export const hash=(p:string)=>{const s=randomBytes(16).toString("hex");return s+":"+scryptSync(p,s,64).toString("hex")};

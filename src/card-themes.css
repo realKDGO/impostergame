@@ -127,3 +127,12 @@
 .skin-arcade .sheriff-mini-card{border-color:#ff2fb3aa;background:linear-gradient(150deg,#1a0b3d,#07061a)}
 .sample-arcade{background:var(--deco-arcade) no-repeat 6px 6px/32px auto,linear-gradient(150deg,#1a0b3d,#07061a);color:#fff;border-color:#ff2fb3aa}
 .sample-arcade:after{content:"";position:absolute;inset:6px;border:1px solid #00f0ff66;border-radius:8px;pointer-events:none}
+
+/* Hats are worn on the card, not printed on a face: they sit on the non-rotating card button so they stay put and visible during the flip. */
+.skin-christmas .card-front:before,.skin-christmas .card-back:before,.skin-halloween .card-front:before,.skin-halloween .card-back:before{background:none}
+.skin-christmas .flip-card,.skin-halloween .flip-card{position:relative}
+.skin-christmas .flip-card:after,.skin-halloween .flip-card:after{content:"";position:absolute;z-index:6;pointer-events:none;aspect-ratio:1;background-repeat:no-repeat;background-position:center;background-size:contain;filter:drop-shadow(0 6px 8px #0007)}
+.skin-christmas .flip-card:after{left:-22px;top:-54px;width:clamp(100px,40%,136px);background-image:var(--deco-christmas);transform:rotate(-14deg)}
+.skin-halloween .flip-card:after{left:-20px;top:-56px;width:clamp(96px,38%,128px);background-image:var(--deco-halloween);transform:rotate(-12deg)}
+/* Back face pattern is the mirror image of the front, so the artwork lines up across the flip. */
+.skin-christmas .card-back:after,.skin-halloween .card-back:after,.skin-cyberpunk .card-back:after,.skin-nature .card-back:after,.skin-arcade .card-back:after{transform:scaleX(-1)}

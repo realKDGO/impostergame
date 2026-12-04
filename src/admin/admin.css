@@ -94,4 +94,9 @@
 .adm .tw{max-width:100%}.adm .card,.adm .stat,.adm .fr{min-width:0}.adm select{max-width:100%;text-overflow:ellipsis}
 .adm .bar{min-width:0}.adm .bar>*{min-width:0}
 @media(max-width:760px){.adm .nc{display:grid}.adm table.stack td select{width:auto;max-width:62%}.adm table.stack td>span,.adm table.stack td{overflow-wrap:anywhere;word-break:break-word}.adm .tabs .btn{flex:1 1 calc(50% - 8px)}.adm .dt{flex-wrap:wrap}.adm .page{padding-left:12px;padding-right:12px}}
+.adm .wrow{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);margin-bottom:8px;cursor:pointer;transition:border-color .2s,opacity .2s,transform .12s}
+.adm .wrow:hover{border-color:var(--violet)}.adm .wrow:active{transform:scale(.99)}.adm .wrow.off{opacity:.55}
+.adm .wt{flex:1;min-width:0}.adm .wt b{display:block}.adm .wt small{color:var(--muted);display:block;overflow-wrap:anywhere}
+.adm .rowsw{display:inline-flex;align-items:center;gap:8px;flex-shrink:0}.adm .rowsw span{font-size:13px}
+@media(max-width:760px){.adm .wrow{flex-wrap:wrap}.adm .wrow .wt{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){.adm *,.adm *:before,.adm *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}

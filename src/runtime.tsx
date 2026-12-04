@@ -25,8 +25,14 @@ export function MaintenanceView({m,preview}:{m:any;preview?:boolean}){
 }
 function apply(d:any){
  const L:any[]=localizedCategories;
- (d.categories||[]).forEach((c:any)=>{if(c.name&&!L.some(x=>x.name===c.name&&x.language===c.language))L.push({name:c.name,language:c.language,words:[]})});
- (d.words||[]).filter((w:any)=>w.enabled!==false&&w.word&&w.category).forEach((w:any)=>{let c=L.find(x=>x.name===w.category&&x.language===w.language);if(!c){c={name:w.category,language:w.language,words:[]};L.push(c)}
+ // Admin availability controls: inactive categories/words are removed from the pools the game draws from.
+ const ctl=d.wordctl||{},offC=ctl.catsOff||{},wo=ctl.words||{};
+ const clean=(h:any)=>Array.isArray(h)?h.filter((x:any)=>typeof x==="string"&&x.trim()).map((x:string)=>x.trim().slice(0,60)).slice(0,3):[];
+ for(let i=L.length-1;i>=0;i--){const c=L[i];if(offC[c.language+"|"+c.name]){L.splice(i,1);continue}
+  c.words=c.words.flatMap((w:any)=>{const o=wo[c.language+"|"+c.name+"|"+w.word];if(!o)return[w];if(o.off)return[];const h=clean(o.hints),nw=typeof o.word==="string"&&o.word.trim()?o.word.trim().slice(0,60):w.word;return[{...w,word:nw,hints:h.length?h:w.hints,meaning:"meaning" in o?(o.meaning||undefined):nw!==w.word?undefined:w.meaning}]});
+  if(!c.words.length)L.splice(i,1)}
+ (d.categories||[]).forEach((c:any)=>{if(c.name&&!offC[c.language+"|"+c.name]&&!L.some(x=>x.name===c.name&&x.language===c.language))L.push({name:c.name,language:c.language,words:[]})});
+ (d.words||[]).filter((w:any)=>w.enabled!==false&&w.word&&w.category&&!offC[w.language+"|"+w.category]).forEach((w:any)=>{let c=L.find(x=>x.name===w.category&&x.language===w.language);if(!c){c={name:w.category,language:w.language,words:[]};L.push(c)}
   if(!c.words.some((x:any)=>x.word.toLowerCase()===w.word.toLowerCase()))c.words.push({word:w.word,hints:w.hints||[],meaning:w.meaning||undefined,language:w.language,difficulty:w.difficulty||"Normal"})});
  (d.changelog||[]).slice().reverse().forEach((r:any)=>{if(!changelog.some((x:any)=>x.version===r.version))changelog.unshift({version:r.version,title:r.title,new:r.new||[],fix:r.fix||[],remove:r.remove||[]})});
  const b=d.branding||{},r=document.documentElement;
@@ -38,6 +44,7 @@ function apply(d:any){
  // Gameplay config + flags for the game: window.__BLENDIN__.config / .flag("key")
  (window as any).__BLENDIN__={config:d.config||{},flag:(k:string,def=false)=>{const f=(d.flags||[]).find((x:any)=>x.key===k);return f?!!f.enabled&&id<(f.rollout??100):def}};
 }
+const cached=()=>{try{return JSON.parse(localStorage.getItem("blendin_ctl")||"null")}catch{return null}};
 export default function Gate({children}:{children:ReactNode}){
  const[d,setD]=useState<any>(null),[hide,setHide]=useState(false),waiting=!!d?.maintenance?.active&&!d?.bypass;
  // While the maintenance screen is up, pick up settings changes (e.g. a cleared return date). Never reloads the page.
@@ -45,7 +52,7 @@ export default function Gate({children}:{children:ReactNode}){
  useEffect(()=>{
   (window as any).blendinTrack=(type:string,x:any={})=>fetch("/api/public",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type,...x}),keepalive:true}).catch(()=>{});
   const c=new AbortController(),t=setTimeout(()=>c.abort(),3000);
-  fetch("/api/public",{signal:c.signal,credentials:"include"}).then(r=>r.json()).then(j=>{try{apply(j)}catch{}setD(j);(window as any).blendinTrack("visit")}).catch(()=>setD({})).finally(()=>clearTimeout(t));
+  fetch("/api/public",{signal:c.signal,credentials:"include"}).then(r=>r.json()).then(j=>{const ok=j&&j.wordctl!==undefined;if(ok)try{localStorage.setItem("blendin_ctl",JSON.stringify({wordctl:j.wordctl,words:j.words,categories:j.categories}))}catch{}try{apply(ok?j:{...j,...(cached()||{})})}catch{}setD(j);(window as any).blendinTrack("visit")}).catch(()=>{const c=cached();if(c)try{apply(c)}catch{}setD({})}).finally(()=>clearTimeout(t));
  },[]);
  if(!d)return null;
  const m=d.maintenance;

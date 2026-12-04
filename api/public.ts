@@ -13,8 +13,8 @@ export default async function handler(req:any,res:any){
   const kvm=await kget("maintenance",{});m={...(m||kvm),logo:kvm.logo||""};
   const now=Date.now(),t=(x:string)=>x?Date.parse(x):NaN;
   const active=!!m.on||(t(m.scheduleStart)<=now&&now<(t(m.scheduleEnd)||Infinity));
-  const[flags,config,ann,log,branding,words,cats,s]=await Promise.all([kget("flags"),kget("config"),kget("announcements"),kget("changelog"),kget("branding"),kget("words"),kget("categories"),session(req)]);
+  const[flags,config,ann,log,branding,words,cats,wc,s]=await Promise.all([kget("flags"),kget("config"),kget("announcements"),kget("changelog"),kget("branding"),kget("words"),kget("categories"),kget("wordctl"),session(req)]);
   const live=(a:any)=>a.published&&!(t(a.publishAt)>now)&&!(t(a.expiresAt)<=now);
-  return res.json({maintenance:{...m,active},bypass:!!s,flags:flags.items||[],config,branding,announcements:(ann.items||[]).filter(live),changelog:(log.items||[]).filter((x:any)=>x.published!==false),words:words.items||[],categories:cats.items||[]});
+  return res.json({maintenance:{...m,active},bypass:!!s,flags:flags.items||[],config,branding,announcements:(ann.items||[]).filter(live),changelog:(log.items||[]).filter((x:any)=>x.published!==false),words:words.items||[],categories:cats.items||[],wordctl:wc});
  }catch{return res.status(200).json({})}
 }
